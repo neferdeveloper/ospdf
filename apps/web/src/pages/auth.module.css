@@ -1,0 +1,104 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(28, 27, 25, 0.35);
+  display: grid;
+  place-items: center;
+  z-index: 20;
+}
+
+.dialog {
+  width: 400px;
+  background: var(--bg-elevated);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-hover);
+  padding: 28px;
+}
+
+.dialog h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 560;
+  font-size: 30px;
+}
+
+.dialog p {
+  margin: 6px 0 18px;
+  color: var(--ink-soft);
+  font-size: 14px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.field input {
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.error {
+  margin: 0 0 12px;
+  color: var(--accent-deep);
+  font-size: 13px;
+}
+
+.switch {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 13px;
+}
+
+.switch button {
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  padding: 0;
+}
+
+.menu {
+  position: absolute;
+  top: 58px;
+  right: 18px;
+  width: 220px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: var(--shadow-hover);
+  padding: 8px;
+  z-index: 10;
+}
+
+.menu button {
+  width: 100%;
+  text-align: left;
+  border: 0;
+  background: none;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.menu button:hover {
+  background: var(--bg-sunken);
+}
+
+.menu small {
+  display: block;
+  padding: 6px 10px 8px;
+  color: var(--ink-faint);
+  font-size: 12px;
+}

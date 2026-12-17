@@ -1,0 +1,43 @@
+# Bağımlılıklar
+node_modules/
+
+# Derleme ve paketleme çıktıları
+release/
+dist/
+build/
+apps/*/dist/
+packages/*/dist/
+*.tsbuildinfo
+
+# Python motoru / yerel veriler
+desktop/runtime/
+desktop/tessdata/
+desktop/build/
+desktop/test-artifacts/
+desktop/licenses/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Veritabanı ve kullanıcı dosyaları
+apps/api/storage/
+apps/api/prisma/dev.db
+apps/api/prisma/dev.db-journal
+*.db
+*.db-journal
+*.sqlite
+
+# Ortam ve gizli bilgiler
+.env
+.env.*
+!.env.example
+*.log
+
+# Araç klasörleri
+.agents/
+.impeccable/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

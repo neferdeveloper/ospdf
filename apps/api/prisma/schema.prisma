@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  plan         String   @default("free")
+  recentTools  String   @default("[]")
+  createdAt    DateTime @default(now())
+  files        File[]
+  jobs         Job[]
+  sessions     Session[]
+}
+
+model Session {
+  token     String   @id
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model File {
+  id        String    @id @default(cuid())
+  ownerId   String
+  owner     User      @relation(fields: [ownerId], references: [id])
+  name      String
+  bytes     Int
+  mime      String
+  folder    String    @default("Documents")
+  createdAt DateTime  @default(now())
+  expiresAt DateTime?
+  sha256    String    @default("")
+  sourceId  String?
+  version   Int       @default(1)
+}
+
+model Event {
+  id        String   @id @default(cuid())
+  kind      String
+  fileId    String?
+  detail    String   @default("{}")
+  createdAt DateTime @default(now())
+}
+
+model Job {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id])
+  tool      String
+  status    String   @default("queued")
+  options   String   @default("{}")
+  inputIds  String   @default("[]")
+  outputId  String?
+  error     String?
+  createdAt DateTime @default(now())
+}

@@ -1,0 +1,27 @@
+"""Build a source archive without user files, local settings, or binary build caches."""
+from pathlib import Path
+import hashlib
+import zipfile
+
+root=Path(__file__).resolve().parent.parent
+dest=root/'release/OSPDF-Source-1.1.0.zip'
+excluded={'node_modules','dist','build','storage','runtime','__pycache__','test-artifacts','tessdata','release','.agents','.impeccable'}
+extensions={'.log','.db','.db-journal','.pyc','.tsbuildinfo'}
+top=['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json','README.md','WINDOWS.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','.env.example']
+with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as archive:
+    for name in top:
+        source=root/name
+        if source.exists(): archive.write(source,name)
+    for folder in ('apps','packages','desktop'):
+        for source in (root/folder).rglob('*'):
+            relative=source.relative_to(root)
+            if set(relative.parts)&excluded or any(part.startswith('.env') for part in relative.parts): continue
+            if source.is_file() and source.suffix not in extensions: archive.write(source,str(relative))
+print(dest)
+lines=[]
+for source in sorted((root/'release').glob('*')):
+    if source.is_file() and source.suffix in ('.exe','.zip','.gz'):
+        with source.open('rb') as content:
+            digest=hashlib.file_digest(content,'sha256').hexdigest()
+        lines.append(f'{digest}  {source.name}')
+(root/'release/SHA256SUMS.txt').write_text('\n'.join(lines)+'\n',encoding='utf-8')

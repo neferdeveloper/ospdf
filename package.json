@@ -1,0 +1,106 @@
+{
+  "name": "ospdf",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Üyelik gerektirmeyen yerel PDF çalışma alanı",
+  "main": "desktop/main.cjs",
+  "author": "OSPDF",
+  "license": "AGPL-3.0-or-later",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm build:web && electron .",
+    "dev:legacy": "pnpm -r --parallel dev",
+    "build:web": "pnpm --filter @pdfly/web build",
+    "desktop:prepare": "python desktop/prepare.py",
+    "desktop:engine": "python -m PyInstaller --noconfirm --clean --onedir --name ospdf-engine --distpath desktop/runtime --workpath desktop/build --specpath desktop desktop/engine.py",
+    "desktop:build": "pnpm desktop:prepare && pnpm build:web && pnpm desktop:engine && electron-builder --win --x64",
+    "desktop:pack": "pnpm desktop:prepare && pnpm build:web && electron-builder --win --x64 --dir",
+    "test:engine": "python -m unittest discover -s desktop -p test_engine.py -v",
+    "test:desktop": "node desktop/smoke.cjs",
+    "build": "pnpm desktop:build",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @pdfly/api db:generate",
+    "db:push": "pnpm --filter @pdfly/api db:push",
+    "test": "pnpm test:engine && pnpm --filter @pdfly/api test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.64.1",
+    "electron": "^44.9.0",
+    "electron-builder": "^26.15.3",
+    "typescript": "^5.6.3"
+  },
+  "packageManager": "pnpm@10.18.0",
+  "build": {
+    "electronDist": "node_modules/electron/dist",
+    "appId": "com.ospdf.desktop",
+    "productName": "OSPDF",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "desktop/*.cjs",
+      "!desktop/smoke.cjs",
+      "!desktop/test-*.cjs",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "apps/web/dist",
+        "to": "apps/web/dist"
+      },
+      {
+        "from": "desktop/runtime/ospdf-engine",
+        "to": "engine"
+      },
+      {
+        "from": "desktop/tessdata",
+        "to": "desktop/tessdata"
+      },
+      {
+        "from": "desktop/icon.ico",
+        "to": "desktop/icon.ico"
+      },
+      {
+        "from": "desktop/licenses",
+        "to": "licenses"
+      },
+      {
+        "from": "THIRD_PARTY_NOTICES.md",
+        "to": "THIRD_PARTY_NOTICES.md"
+      },
+      {
+        "from": "LICENSE",
+        "to": "LICENSE"
+      }
+    ],
+    "asar": true,
+    "npmRebuild": false,
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "desktop/icon.ico",
+      "signExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "artifactName": "OSPDF-Setup-${version}.${ext}",
+      "installerLanguages": [
+        "tr_TR",
+        "en_US"
+      ],
+      "language": "1055",
+      "deleteAppDataOnUninstall": false
+    },
+    "portable": {
+      "artifactName": "OSPDF-Portable-${version}.${ext}"
+    }
+  }
+}

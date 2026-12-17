@@ -1,0 +1,15 @@
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--ink);
+  flex: none;
+}
+
+.mark {
+  height: 30px;
+  width: auto;
+  display: block;
+}
+

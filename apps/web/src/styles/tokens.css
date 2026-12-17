@@ -1,0 +1,88 @@
+:root {
+  --bg: #f6f3ee;
+  --bg-elevated: #fffcf8;
+  --bg-sunken: #f1ede6;
+  --ink: #1c1b19;
+  --ink-soft: #5e5a54;
+  --ink-faint: #8a847b;
+  --line: #e6e1d8;
+  --accent: #f0523a;
+  --accent-deep: #d3412c;
+  --accent-soft: #fde7e1;
+  --success: #1f7a4d;
+  --success-bg: #e5f6ec;
+  --info: #2c6bed;
+  --info-bg: #e7f0fe;
+  --warn: #c47b2b;
+  --white: #ffffff;
+
+  --shadow: 0 1px 2px rgba(28, 27, 25, 0.04), 0 8px 24px rgba(28, 27, 25, 0.04);
+  --shadow-hover: 0 1px 2px rgba(28, 27, 25, 0.05), 0 12px 32px rgba(28, 27, 25, 0.08);
+
+  --radius-card: 16px;
+  --radius-zone: 20px;
+  --radius-pill: 999px;
+
+  --font-display: "Fraunces", Georgia, serif;
+  --font-ui: "Outfit", "Segoe UI", sans-serif;
+  --font-script: "Caveat", cursive;
+
+  --sidebar: 232px;
+  --rail: 300px;
+  --topbar: 64px;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 14.5px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font-family: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] {
+  --bg: #161412;
+  --bg-elevated: #211e1b;
+  --bg-sunken: #2a2622;
+  --ink: #f4f0ea;
+  --ink-soft: #c6bfb4;
+  --ink-faint: #8f877d;
+  --line: #3a342d;
+  --accent: #ff5d42;
+  --accent-deep: #ff7a64;
+  --accent-soft: #3c2420;
+  --success: #7dcea0;
+  --success-bg: #173226;
+  --info: #8fb2ff;
+  --info-bg: #1b2744;
+  --warn: #e2b067;
+  --white: #2a2622;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.25);
+  --shadow-hover: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px rgba(0, 0, 0, 0.35);
+}
