@@ -35,8 +35,6 @@ apps/api/prisma/dev.db-journal
 *.log
 
 # Araç klasörleri
-.agents/
-.impeccable/
 .vscode/
 .idea/
 .DS_Store

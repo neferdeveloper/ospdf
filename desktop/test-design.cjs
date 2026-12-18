@@ -6,7 +6,7 @@ const {execFileSync}=require('node:child_process');
 (async()=>{
   const root=path.resolve(__dirname,'..');
   const temp=await fs.mkdtemp(path.join(os.tmpdir(),'ospdf-design-'));
-  const out=path.join(root,'.impeccable/review');await fs.mkdir(out,{recursive:true});
+  const out=path.join(root,'test-artifacts','design');await fs.mkdir(out,{recursive:true});
   const environment={...process.env};delete environment.ELECTRON_RUN_AS_NODE;
   const app=await electron.launch({args:[root,'--smoke-test',`--data-dir=${path.join(temp,'profile')}`],env:environment});
   try{

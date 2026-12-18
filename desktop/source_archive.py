@@ -5,7 +5,7 @@ import zipfile
 
 root=Path(__file__).resolve().parent.parent
 dest=root/'release/OSPDF-Source-1.1.0.zip'
-excluded={'node_modules','dist','build','storage','runtime','__pycache__','test-artifacts','tessdata','release','.agents','.impeccable'}
+excluded={'node_modules','dist','build','storage','runtime','__pycache__','test-artifacts','tessdata','release'}
 extensions={'.log','.db','.db-journal','.pyc','.tsbuildinfo'}
 top=['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json','README.md','WINDOWS.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','.env.example']
 with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as archive:
