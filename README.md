@@ -42,11 +42,14 @@ pnpm dev
 ```powershell
 pnpm typecheck
 pnpm test
-pnpm desktop:build      # release/ altında Setup, Portable ve kaynak arşivi üretir
+pnpm test:release
+pnpm desktop:build      # release/ altında Setup ve Portable üretir
 ```
 
 `desktop/prepare.py` OCR dil modellerini indirir ve `desktop/licenses/` klasörünü oluşturur.
-`desktop/source_archive.py` AGPL kaynak arşivini üretir.
+Sürüm yayımlarken, ikililerin derlendiği Git çalışma kopyasında `pnpm desktop:source` komutunu
+ayrıca çalıştırın. Bu komut izlenen kaynakları ve hazırlanmış lisans bildirimlerini arşivler;
+`release/` altında `OSPDF-Source-<sürüm>.zip` ve `SHA256SUMS.txt` üretir.
 
 ## Mimari
 

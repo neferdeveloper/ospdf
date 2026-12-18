@@ -1,9 +1,9 @@
 """Download offline OCR language data and prepare the Windows icon."""
 import hashlib
-import importlib.metadata
 from pathlib import Path
 import urllib.request
 from PIL import Image, ImageOps
+from prepare_licenses import prepare_licenses
 
 ROOT = Path(__file__).resolve().parent
 TESSDATA = ROOT / "tessdata"
@@ -39,20 +39,4 @@ image.save(ROOT / "icon.png")
 (PUBLIC / "icon.ico").write_bytes((ROOT / "icon.ico").read_bytes())
 (PUBLIC / "icon.png").write_bytes((ROOT / "icon.png").read_bytes())
 
-licenses = ROOT / "licenses"
-licenses.mkdir(exist_ok=True)
-for package in ("PyMuPDF", "python-docx", "python-pptx", "openpyxl", "Pillow", "PyInstaller", "numpy", "lxml", "XlsxWriter", "et_xmlfile"):
-    distribution = importlib.metadata.distribution(package)
-    folder = licenses / package
-    folder.mkdir(exist_ok=True)
-    for file in distribution.files or []:
-        if file.name.lower().startswith(("license", "copying", "notice")) and ("dist-info" in str(file) or package == "PyMuPDF"):
-            source = distribution.locate_file(file)
-            if source.is_file():
-                (folder / file.name).write_bytes(source.read_bytes())
-
-for family in ("fraunces", "outfit"):
-    font_license = ROOT.parent / "apps/web/node_modules/@fontsource-variable" / family / "LICENSE"
-    folder = licenses / family
-    folder.mkdir(exist_ok=True)
-    (folder / "LICENSE").write_bytes(font_license.read_bytes())
+prepare_licenses(ROOT)
