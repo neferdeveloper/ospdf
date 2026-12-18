@@ -19,7 +19,7 @@ bildirimleri eklenmelidir. Başka bir lisansla ticari dağıtım için MuPDF'in 
 - **et_xmlfile**: MIT — https://foss.heptapod.net/openpyxl/et_xmlfile
 - **PyInstaller bootloader**: GPL ve dağıtım istisnası — https://pyinstaller.org/en/stable/license.html
 - **Tesseract OCR**: Apache-2.0 — https://github.com/tesseract-ocr/tesseract
-- **tessdata_fast İngilizce ve Türkçe modelleri (4.1.0)**: Apache-2.0 — https://github.com/tesseract-ocr/tessdata_fast
+- **tessdata_fast İngilizce ve Türkçe modelleri (4.1.0)**: Apache-2.0 — [özgün lisans](https://github.com/tesseract-ocr/tessdata_fast/blob/4.1.0/LICENSE). Windows paketindeki kopya: `resources/licenses/tessdata_fast-4.1.0/LICENSE`.
 
 OSPDF, LibreOffice içermez. Office giriş dönüşümü, bilgisayarda kurulu yerel bir LibreOffice varsa
 çağrılır. Hiçbir iLovePDF kodu, markası, varlığı veya hizmeti dahil değildir.

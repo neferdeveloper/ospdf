@@ -68,7 +68,7 @@ $env:OSPDF_TEST_EXE = "$PWD/release/win-unpacked/OSPDF.exe"
 pnpm test:desktop
 ```
 
-`desktop:build` arayüzü, Python motorunu ve Windows kurulum/taşınabilir paketlerini üretir. `desktop/smoke.cjs` gerçek Electron penceresinde dosya ekleme, önizleme, işlem, kaydetme, OCR ve gizlilik kontrollerini yapar. Test belgeleri geçici klasörde oluşturulur; kullanıcı belgeleri kullanılmaz. Ekran görüntüleri ve test sonuçları `desktop/test-artifacts` altında bulunur.
+`desktop:build` arayüzü, Python motorunu ve Windows kurulum/taşınabilir paketlerini üretir. Sürüm arşivi için aynı Git çalışma kopyasında ayrıca `pnpm desktop:source` çalıştırın. `desktop/smoke.cjs` gerçek Electron penceresinde dosya ekleme, önizleme, işlem, kaydetme, OCR ve gizlilik kontrollerini yapar. Test belgeleri geçici klasörde oluşturulur; kullanıcı belgeleri kullanılmaz. Ekran görüntüleri ve test sonuçları `desktop/test-artifacts` altında bulunur.
 
 ## Mimari ve lisans
 
