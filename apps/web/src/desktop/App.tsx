@@ -512,7 +512,7 @@ export function DesktopApp() {
             <Icons.settings size={19} />
             Ayarlar ve yardım
           </a>
-          <small className="sidebar-version">OSPDF 1.1.0 · Windows</small>
+          <small className="sidebar-version">OSPDF 1.1.1 · Windows</small>
         </div>
       </aside>
       <div className="app-body">
@@ -1001,7 +1001,7 @@ export function DesktopApp() {
                 <section className="settings-section">
                   <h2>Gizlilik ve sürüm kapsamı</h2>
                   <p>
-                    OSPDF 1.1.0. Kullanıcı hesabı, abonelik, reklam ve kullanım
+                    OSPDF 1.1.1. Kullanıcı hesabı, abonelik, reklam ve kullanım
                     takibi yoktur. Belgelerin gizliliği Windows kullanıcı
                     hesabının ve diskinin güvenliğine bağlıdır.
                   </p>

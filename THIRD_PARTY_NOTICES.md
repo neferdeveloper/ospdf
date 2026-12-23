@@ -24,6 +24,6 @@ bildirimleri eklenmelidir. Başka bir lisansla ticari dağıtım için MuPDF'in 
 OSPDF, LibreOffice içermez. Office giriş dönüşümü, bilgisayarda kurulu yerel bir LibreOffice varsa
 çağrılır. Hiçbir iLovePDF kodu, markası, varlığı veya hizmeti dahil değildir.
 
-Uygulamanın tam kaynağı bu depoda ve sürüm klasöründeki `OSPDF-Source-1.1.0.zip` arşivindedir.
+Uygulamanın tam kaynağı bu depoda ve sürüm klasöründeki `OSPDF-Source-1.1.1.zip` arşivindedir.
 Yeniden dağıtımda bu kaynak arşivini ve lisans bildirimlerini koruyun. Lisans metinleri
 `desktop/licenses/` altında `pnpm desktop:prepare` ile üretilir.

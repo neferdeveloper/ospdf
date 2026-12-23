@@ -1,12 +1,12 @@
-# OSPDF 1.1.0 — Windows
+# OSPDF 1.1.1 — Windows
 
 OSPDF, belgeleri bu bilgisayarda işleyen Türkçe bir PDF uygulamasıdır. Üyelik, abonelik, reklam, buluta yükleme veya telemetri yoktur.
 
 ## Çalıştırma
 
-`release/OSPDF-Setup-1.1.0.exe` kurulum sihirbazını açar. Kurulum klasörünü seçebilir, masaüstü ve Başlat menüsü kısayolları oluşturabilirsiniz. Yönetici izni gerektirmeyen kullanıcı kurulumu kullanılır.
+`release/OSPDF-Setup-1.1.1.exe` kurulum sihirbazını açar. Kurulum klasörünü seçebilir, masaüstü ve Başlat menüsü kısayolları oluşturabilirsiniz. Yönetici izni gerektirmeyen kullanıcı kurulumu kullanılır.
 
-`release/OSPDF-Portable-1.1.0.exe` kurulum yapmadan çalışır. İki sürüm de 64 bit Windows içindir. Temel araçlar ve Türkçe/İngilizce OCR için Node, Python, Poppler veya Ghostscript kurmanız gerekmez.
+`release/OSPDF-Portable-1.1.1.exe` kurulum yapmadan çalışır. İki sürüm de 64 bit Windows içindir. Temel araçlar ve Türkçe/İngilizce OCR için Node, Python, Poppler veya Ghostscript kurmanız gerekmez.
 
 Paketler bir yayıncı sertifikasıyla imzalanmamıştır. Bu nedenle Windows yayıncı doğrulaması göstermez.
 
@@ -74,6 +74,4 @@ pnpm test:desktop
 
 React arayüzü Electron içinde sandbox ve context isolation ile çalışır; Node erişimi yoktur. Yerel servis yalnız `127.0.0.1` üzerinde rastgele bir port açar. Her uygulama oturumu ayrı bir gizli anahtar kullanır; anahtarsız yerel istekler reddedilir. PDF motoru ayrı bir işlemde çalışır. Office belgeleri makro çalıştırmadan headless LibreOffice’e verilir. HTML baskısında betikler ve harici ağ kaynakları kapalıdır.
 
-Aşağıdaki dosya adları önceki 1.1.0 dağıtımına aittir. Güncellenen kaynakla tekrar paketlerken, kullandığınız PyMuPDF ve MuPDF sürümleriyle eşleşen kaynak arşivlerini ve lisansları ayrıca ekleyin.
-
-PyMuPDF/MuPDF nedeniyle bu dağıtım AGPL-3.0-or-later lisanslıdır. Kaynak kodu `release/OSPDF-Source-1.1.0.zip`, motorun kaynakları `release/pymupdf-1.27.2.3.tar.gz` ve `release/mupdf-1.27.2-source.tar.gz` ile birlikte sağlanır. Yeniden dağıtımda kaynak ve lisans bildirimlerini koruyun. Ayrıntılar `LICENSE` ve `THIRD_PARTY_NOTICES.md` içindedir.
+PyMuPDF/MuPDF nedeniyle bu dağıtım AGPL-3.0-or-later lisanslıdır. Kaynak kodu `release/OSPDF-Source-1.1.1.zip`, motorun kaynakları `release/pymupdf-1.28.2.tar.gz` ve `release/mupdf-1.28.2-source.tar.gz` ile birlikte sağlanır. Yeniden dağıtımda kaynak ve lisans bildirimlerini koruyun. Ayrıntılar `LICENSE` ve `THIRD_PARTY_NOTICES.md` içindedir.
