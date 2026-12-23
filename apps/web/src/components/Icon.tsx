@@ -17,7 +17,6 @@ function base({ size = 20, ...props }: IconProps): SVGProps<SVGSVGElement> {
 }
 
 export const Icons = {
-  origami: (p: IconProps) => <svg {...base(p)} fill="none" stroke="none"><path d="m2 4 10 6v11L2 15Z" fill="currentColor"/><path d="m12 10 10-6v11l-10 6Z" fill="currentColor" opacity=".75"/><path d="m2 4 10 6-6 4Z" fill="#fff" opacity=".24"/></svg>,
   sun: (p: IconProps) => <svg {...base(p)}><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/></svg>,
   moon: (p: IconProps) => <svg {...base(p)}><path d="M20 14a8 8 0 0 1-10-10 8.5 8.5 0 1 0 10 10Z"/></svg>,
   rotate: (p: IconProps) => <svg {...base(p)}><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>,
@@ -103,34 +102,10 @@ export const Icons = {
       <path d="M12 8v4.5l3 2" />
     </svg>
   ),
-  cloud: (p: IconProps) => (
-    <svg {...base(p)}>
-      <path d="M7 17.5h10a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6-1.2A3.5 3.5 0 0 0 7 17.5z" />
-    </svg>
-  ),
-  users: (p: IconProps) => (
-    <svg {...base(p)}>
-      <circle cx="9" cy="9" r="3" />
-      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
-      <circle cx="17" cy="9.5" r="2.2" />
-      <path d="M16 14.2a4.5 4.5 0 0 1 4.5 4.3" />
-    </svg>
-  ),
   search: (p: IconProps) => (
     <svg {...base(p)}>
       <circle cx="11" cy="11" r="6.5" />
       <path d="m16 16 4 4" />
-    </svg>
-  ),
-  bell: (p: IconProps) => (
-    <svg {...base(p)}>
-      <path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z" />
-      <path d="M10 18.5a2 2 0 0 0 4 0" />
-    </svg>
-  ),
-  bolt: (p: IconProps) => (
-    <svg {...base(p)}>
-      <path d="M13 3 5 13h6l-1 8 8-11h-6z" />
     </svg>
   ),
   upload: (p: IconProps) => (
@@ -167,12 +142,6 @@ export const Icons = {
       <path d="M3.5 7.5A1.5 1.5 0 0 1 5 6h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v8A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5z" />
     </svg>
   ),
-  crown: (p: IconProps) => (
-    <svg {...base(p)}>
-      <path d="m3.5 16 2-9 4 4 2.5-5 2.5 5 4-4 2 9z" />
-      <path d="M5 19h14" />
-    </svg>
-  ),
   chat: (p: IconProps) => (
     <svg {...base(p)}>
       <path d="M5 16.5 3.5 20 8 18a8 8 0 1 0-3-1.5z" />
@@ -181,18 +150,6 @@ export const Icons = {
   close: (p: IconProps) => (
     <svg {...base(p)}>
       <path d="m7 7 10 10M17 7 7 17" />
-    </svg>
-  ),
-  more: (p: IconProps) => (
-    <svg {...base(p)}>
-      <circle cx="6" cy="12" r="1" fill="currentColor" />
-      <circle cx="12" cy="12" r="1" fill="currentColor" />
-      <circle cx="18" cy="12" r="1" fill="currentColor" />
-    </svg>
-  ),
-  spinner: (p: IconProps) => (
-    <svg {...base(p)}>
-      <path d="M12 4a8 8 0 1 1-7.5 5" />
     </svg>
   ),
 };

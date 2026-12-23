@@ -9,7 +9,7 @@ version=json.loads((root/'package.json').read_text(encoding='utf-8'))['version']
 dest=root/f'release/OSPDF-Source-{version}.zip'
 excluded={'node_modules','dist','build','storage','runtime','__pycache__','test-artifacts','tessdata','release'}
 extensions={'.log','.db','.db-journal','.pyc','.tsbuildinfo'}
-top=['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json','README.md','WINDOWS.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','.env.example']
+top=['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json','README.md','WINDOWS.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore']
 with zipfile.ZipFile(dest,'w',zipfile.ZIP_DEFLATED) as archive:
     for name in top:
         source=root/name

@@ -10,7 +10,7 @@ import {
   type CleanupOptions,
 } from "../lib/api";
 import { useHash } from "../lib/router";
-import { categories, tools, findTool, type Category } from "./catalog";
+import { tools, findTool, type Category } from "./catalog";
 import { Workspace } from "./Workspace";
 import { HomeDashboard } from "./HomeDashboard";
 
