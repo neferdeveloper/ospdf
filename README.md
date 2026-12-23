@@ -1,5 +1,7 @@
 # OSPDF
 
+![OSPDF: açık ve koyu temada çalışma alanı](docs/kapak.webp)
+
 Üyelik gerektirmeyen, belgeleri bilgisayarınızda işleyen Türkçe PDF uygulaması.
 Windows için Electron arayüzü ve Python (PyMuPDF) motoruyla çalışır; normal kullanımda tamamen
 çevrimdışıdır, telemetri veya reklam içermez.
@@ -12,6 +14,13 @@ GitHub **Releases** bölümündeki dosyalar:
 - `OSPDF-Portable-1.1.1.exe` — kurulum gerektirmeyen taşınabilir sürüm
 - `OSPDF-Source-1.1.1.zip` — AGPL uyumu için tam kaynak arşivi
 - `pymupdf-1.28.2.tar.gz`, `mupdf-1.28.2-source.tar.gz` — PDF motoru kaynakları (AGPL uyumu)
+
+## Ekranlar
+
+<p>
+  <img src="docs/ekran-1.webp" width="49%" alt="OSPDF: açık ve koyu temada çalışma alanı 1" />
+  <img src="docs/ekran-2.webp" width="49%" alt="OSPDF: açık ve koyu temada çalışma alanı 2" />
+</p>
 
 ## Özellikler
 
