@@ -24,7 +24,7 @@ Kısayollar: **Ctrl+O** dosya ekler, **Ctrl+K** aramaya odaklanır. Araç sayfas
 
 **Ayarlar → Yer ve temizlik** bölümü geçici dosyaların, önbelleğin ve kütüphanenin disk kullanımını gösterir. **Yeri temizle** düğmesi seçili öğeleri siler ve boşaltılan alanı bildirir. **İşlem geçmişi** sayfasındaki **Geçmişi temizle** düğmesi yalnızca işlem kayıtlarını kaldırır. Kütüphanedeki dosyalar silinse bile diske kaydettiğiniz belgeler korunur.
 
-**Ayarlar → Belge motorları → Kontrol et ve güncelle** düğmesi PyPI üzerinden en yeni PyMuPDF sürümünü ve GitHub üzerinden Türkçe/İngilizce OCR dil dosyalarını denetler. Yeni sürüm varsa indirir, SHA-256 ile doğrular, kendi kendine test eder ve sorunsuzsa etkinleştirir. Yeni motor doğrulanamazsa önceki sürüm kullanılmaya devam eder. Güncellemeler `%APPDATA%/OSPDF/engine-override` ve `%APPDATA%/OSPDF/tessdata` altında tutulur; uygulamayı yeniden kurmak bunları silmez. Bu işlem internet gerektirir, normal kullanım çevrimdışı çalışır.
+**Ayarlar → Belge motorları → Kontrol et ve güncelle** düğmesi PyPI üzerinden en yeni PyMuPDF sürümünü ve GitHub üzerinden Türkçe/İngilizce OCR dil dosyalarını denetler. Yeni sürüm varsa indirir ve doğrular (motor paketi PyPI SHA-256 özetiyle, OCR dil dosyaları GitHub'ın git blob özetiyle); motoru ayrıca kendi kendine test eder ve sorunsuzsa etkinleştirir. Yeni motor doğrulanamazsa önceki sürüm kullanılmaya devam eder. Güncellemeler `%APPDATA%/OSPDF/engine-override` ve `%APPDATA%/OSPDF/tessdata` altında tutulur; uygulamayı yeniden kurmak bunları silmez. Bu işlem internet gerektirir, normal kullanım çevrimdışı çalışır.
 
 ## Yerel veriler ve yedek
 
@@ -73,5 +73,7 @@ pnpm test:desktop
 ## Mimari ve lisans
 
 React arayüzü Electron içinde sandbox ve context isolation ile çalışır; Node erişimi yoktur. Yerel servis yalnız `127.0.0.1` üzerinde rastgele bir port açar. Her uygulama oturumu ayrı bir gizli anahtar kullanır; anahtarsız yerel istekler reddedilir. PDF motoru ayrı bir işlemde çalışır. Office belgeleri makro çalıştırmadan headless LibreOffice’e verilir. HTML baskısında betikler ve harici ağ kaynakları kapalıdır.
+
+Aşağıdaki dosya adları önceki 1.1.0 dağıtımına aittir. Güncellenen kaynakla tekrar paketlerken, kullandığınız PyMuPDF ve MuPDF sürümleriyle eşleşen kaynak arşivlerini ve lisansları ayrıca ekleyin.
 
 PyMuPDF/MuPDF nedeniyle bu dağıtım AGPL-3.0-or-later lisanslıdır. Kaynak kodu `release/OSPDF-Source-1.1.0.zip`, motorun kaynakları `release/pymupdf-1.27.2.3.tar.gz` ve `release/mupdf-1.27.2-source.tar.gz` ile birlikte sağlanır. Yeniden dağıtımda kaynak ve lisans bildirimlerini koruyun. Ayrıntılar `LICENSE` ve `THIRD_PARTY_NOTICES.md` içindedir.

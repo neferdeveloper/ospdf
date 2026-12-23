@@ -106,10 +106,49 @@ def put_text(page, text, rect, size=14, color=(0.08, 0.35, 0.34), opacity=1, ali
     font = font_path()
     if font:
         page.insert_font(fontname="ospdf", fontfile=font)
+    # rect is given as the reader sees the page, but PyMuPDF draws in the
+    # unrotated page: map the box back and turn the text with the page.
+    rotation = page.rotation
+    if rotation:
+        rect = rect * page.derotation_matrix
     remaining = page.insert_textbox(rect, text, fontsize=size, fontname="ospdf" if font else "helv",
-                                   color=color, overlay=True, fill_opacity=opacity, align=align)
+                                   color=color, overlay=True, fill_opacity=opacity, align=align,
+                                   rotate=rotation)
     if remaining < 0:
         raise ValueError("Metin seçilen alana sığmıyor. Yazı boyutunu küçültün veya alanı büyütün.")
+
+
+def bookmarks(source, pages, offset=0):
+    """Outline entries of source that survive when its pages are copied in this order."""
+    position = {}
+    for new, old in enumerate(pages):
+        position.setdefault(old, offset + new + 1)
+    entries, parents = [], []  # parents: source levels of the kept ancestors
+    for level, title, page, dest in source.get_toc(simple=False):
+        while parents and parents[-1] >= level:
+            parents.pop()
+        style = {key: dest[key] for key in ("bold", "italic", "color", "collapse") if key in dest}
+        if page > 0:
+            if page - 1 not in position:
+                continue
+            target = position[page - 1]
+            style.update(kind=fitz.LINK_GOTO, zoom=dest.get("zoom", 0))
+            if "to" in dest:
+                style["to"] = dest["to"]
+        else:
+            target = -1
+            if dest.get("kind") in (fitz.LINK_URI, fitz.LINK_LAUNCH, fitz.LINK_GOTOR):
+                style = dict(dest)
+            else:
+                style["kind"] = fitz.LINK_NONE
+        parents.append(level)
+        entries.append([len(parents), title, target, style])
+    return entries
+
+
+def set_bookmarks(doc, entries):
+    if entries:
+        doc.set_toc(entries)
 
 
 def run(request):
@@ -190,9 +229,12 @@ def run(request):
             if len(paths) < 2:
                 raise ValueError("Birleştirmek için en az iki PDF ekleyin.")
             with fitz.open() as out:
+                outline = []
                 for path in paths:
                     with open_pdf(path, opts) as source:
+                        outline += bookmarks(source, range(len(source)), len(out))
                         out.insert_pdf(source)
+                set_bookmarks(out, outline)
                 save(out, "birlestirildi.pdf")
         elif tool == "split":
             text = ranges_text(opts.get("ranges", "1"))
@@ -206,6 +248,7 @@ def run(request):
                 with fitz.open() as out:
                     for page in selected:
                         out.insert_pdf(doc, from_page=page, to_page=page)
+                    set_bookmarks(out, bookmarks(doc, selected))
                     save(out, f"bolum-{i + 1:03}.pdf")
         elif tool in ("organize", "extract-pages", "remove-pages"):
             selected = indices(opts.get("pages"), count)
@@ -217,6 +260,7 @@ def run(request):
             with fitz.open() as out:
                 for page in selected:
                     out.insert_pdf(doc, from_page=page, to_page=page)
+                set_bookmarks(out, bookmarks(doc, selected))
                 save(out, "sayfalar.pdf")
         elif tool == "rotate":
             angle = int(opts.get("angle", 90))
@@ -312,6 +356,8 @@ def run(request):
                 doc[i].apply_redactions(images=2, graphics=1, text=0)
             if tool == "redact":
                 doc.set_metadata({})
+                # Bookmark titles often repeat the text that was just removed.
+                doc.set_toc([])
                 if doc.embfile_count():
                     for name in doc.embfile_names():
                         doc.embfile_del(name)
@@ -326,6 +372,7 @@ def run(request):
                     content = pix.pdfocr_tobytes(language=opts.get("language", "tur+eng"), tessdata=os.environ.get("TESSDATA_PREFIX"))
                     with fitz.open("pdf", content) as recognized:
                         out.insert_pdf(recognized)
+                set_bookmarks(out, bookmarks(doc, range(count)))
                 save(out, "aranabilir.pdf")
         elif tool in ("pdf-to-jpg", "extract-images"):
             if tool == "pdf-to-jpg":
@@ -424,6 +471,7 @@ def run(request):
                     pix = page.get_pixmap(dpi=160, alpha=False, annots=True)
                     new = out.new_page(width=page.rect.width, height=page.rect.height)
                     new.insert_image(new.rect, pixmap=pix)
+                set_bookmarks(out, bookmarks(doc, range(count)))
                 save(out, "duzlestirildi.pdf")
         elif tool == "fill-forms":
             values = opts.get("fields", {})

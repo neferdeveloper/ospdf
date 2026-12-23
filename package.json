@@ -23,11 +23,12 @@
     "typecheck": "pnpm -r typecheck",
     "db:generate": "pnpm --filter @pdfly/api db:generate",
     "db:push": "pnpm --filter @pdfly/api db:push",
-    "test": "pnpm test:engine && pnpm --filter @pdfly/api test"
+    "test:service": "node --test desktop/test-service.cjs",
+    "test": "pnpm test:engine && pnpm test:service && pnpm --filter @pdfly/api test"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
-    "electron": "^44.9.0",
+    "electron": "^44.13.3",
     "electron-builder": "^26.15.3",
     "typescript": "^5.6.3"
   },

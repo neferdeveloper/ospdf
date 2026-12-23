@@ -42,7 +42,13 @@ image.save(ROOT / "icon.png")
 licenses = ROOT / "licenses"
 licenses.mkdir(exist_ok=True)
 for package in ("PyMuPDF", "python-docx", "python-pptx", "openpyxl", "Pillow", "PyInstaller", "numpy", "lxml", "XlsxWriter", "et_xmlfile"):
-    distribution = importlib.metadata.distribution(package)
+    try:
+        distribution = importlib.metadata.distribution(package)
+    except importlib.metadata.PackageNotFoundError:
+        # numpy is only bundled when the build environment happens to have it.
+        if package == "numpy":
+            continue
+        raise
     folder = licenses / package
     folder.mkdir(exist_ok=True)
     for file in distribution.files or []:

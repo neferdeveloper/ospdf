@@ -53,7 +53,7 @@ const assert = require("node:assert/strict");
     await expect(page.getByRole("heading", { name: "Belgen hazır." })).toBeVisible({ timeout: 30000 });
     const pages = await page.evaluate(async () => {
       const { files } = await (await fetch("/api/files")).json();
-      const parts = files.filter(file => /^bolum-.*\.pdf$/.test(file.name)).sort((a,b) => a.name.localeCompare(b.name));
+      const parts = files.filter(file => /-bolum-\d{3}\.pdf$/.test(file.name)).sort((a,b) => a.name.localeCompare(b.name));
       return await Promise.all(parts.map(async ({id}) => (await (await fetch("/api/files/"+id+"/info",{method:"POST",headers:{"content-type":"application/json"},body:"{}"})).json()).pages));
     });
     assert.deepEqual(pages, [1, 2]);

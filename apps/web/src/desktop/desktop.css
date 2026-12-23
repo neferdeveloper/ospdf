@@ -1090,6 +1090,12 @@ main#main-content {
 .toast > svg {
   color: var(--success);
 }
+.toast.error {
+  border-color: #c4605a;
+}
+.toast.error > svg {
+  color: #c4605a;
+}
 .error-banner {
   background: #fcecea;
   color: #9f4d48;

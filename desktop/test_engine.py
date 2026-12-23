@@ -69,6 +69,68 @@ class EngineTests(unittest.TestCase):
         with self.pdf("watermark", {"text":"ÖZEL ÇALIŞMA"}) as doc:
             self.assertIn("ÖZEL ÇALIŞMA",doc[0].get_text())
 
+    def test_stamped_text_reads_upright_on_rotated_and_cropped_pages(self):
+        for angle in (0, 90, 180, 270):
+            for crop in (None, (30, 60, 560, 780)):
+                source = self.root / f"turned-{angle}-{bool(crop)}.pdf"
+                with fitz.open() as doc:
+                    page = doc.new_page(width=595, height=842)
+                    if crop:
+                        page.set_cropbox(fitz.Rect(crop))
+                    page.set_rotation(angle)
+                    doc.save(source)
+                for tool, options, expected_y in (("page-numbers", {"start": 7}, None),
+                                                  ("watermark", {"text": "TASLAK"}, 0.5)):
+                    with self.subTest(tool=tool, angle=angle, crop=crop), self.pdf(tool, options, [source]) as doc:
+                        page = doc[0]
+                        line = page.get_text("dict")["blocks"][0]["lines"][0]
+                        box = fitz.Rect(line["bbox"]) * page.rotation_matrix
+                        direction = fitz.Point(line["dir"]) * fitz.Matrix(page.rotation)
+                        self.assertAlmostEqual(direction.x, 1, places=3)
+                        self.assertAlmostEqual(direction.y, 0, places=3)
+                        self.assertAlmostEqual((box.x0 + box.x1) / 2, page.rect.width / 2, delta=3)
+                        if expected_y:
+                            self.assertAlmostEqual((box.y0 + box.y1) / 2 / page.rect.height, expected_y, delta=0.08)
+                        else:
+                            self.assertGreater(box.y0, page.rect.height - 45)
+                            self.assertLess(box.y1, page.rect.height)
+
+    def outlined(self):
+        path = self.root / "outlined.pdf"
+        with fitz.open(self.source) as doc:
+            doc.set_toc([[1, "Bir", 1, 100], [2, "Iki", 2, 300], [3, "Uc", 3, 500], [1, "Web", -1,
+                         {"kind": fitz.LINK_URI, "uri": "https://example.com/"}]])
+            doc.save(path)
+        return path
+
+    @staticmethod
+    def outline(doc):
+        return [(level, title, page) for level, title, page in doc.get_toc()]
+
+    def test_bookmarks_follow_their_pages(self):
+        source = self.outlined()
+        with fitz.open(source) as doc:
+            positions = [entry[3].get("to") for entry in doc.get_toc(simple=False)[:3]]
+        with self.pdf("merge", paths=[source, source]) as doc:
+            self.assertEqual(self.outline(doc), [
+                (1, "Bir", 1), (2, "Iki", 2), (3, "Uc", 3), (1, "Web", -1),
+                (1, "Bir", 4), (2, "Iki", 5), (3, "Uc", 6), (1, "Web", -1)])
+            entries = doc.get_toc(simple=False)
+            for expected, entry in zip(positions, entries[:3]):
+                self.assertAlmostEqual(entry[3]["to"].x, expected.x, delta=1)
+                self.assertAlmostEqual(entry[3]["to"].y, expected.y, delta=1)
+            self.assertEqual(entries[3][3]["uri"], "https://example.com/")
+        with self.pdf("organize", {"pages": "3,1"}, [source]) as doc:
+            # "Iki" is gone with page 2, so its child moves up one level.
+            self.assertEqual(self.outline(doc), [(1, "Bir", 2), (2, "Uc", 1), (1, "Web", -1)])
+        with self.pdf("remove-pages", {"pages": "1"}, [source]) as doc:
+            self.assertEqual(self.outline(doc), [(1, "Iki", 1), (2, "Uc", 2), (1, "Web", -1)])
+        parts = self.work("split", {"ranges": "1, 2-3"}, [source])["outputs"]
+        with fitz.open(parts[2]) as doc:
+            self.assertEqual(self.outline(doc), [(1, "Iki", 1), (2, "Uc", 2), (1, "Web", -1)])
+        with self.pdf("flatten", paths=[source]) as doc:
+            self.assertEqual(len(doc.get_toc()), 4)
+
     def test_encrypt_reject_wrong_password_and_unlock(self):
         encrypted = self.work("protect", {"newPassword":"sifre-123"})["outputs"][0]
         with fitz.open(encrypted) as doc: self.assertTrue(doc.needs_pass)
@@ -83,6 +145,10 @@ class EngineTests(unittest.TestCase):
             self.assertIn("PUBLIC",doc[0].get_text())
             self.assertIn("SECRET",doc[1].get_text())
         with fitz.open(self.source) as doc: self.assertIn("SECRET",doc[0].get_text())
+
+    def test_redaction_drops_bookmarks_that_could_repeat_the_secret(self):
+        with self.pdf("redact", {"marks":[{"page":1,"kind":"rect","x":0.075,"y":0.14,"width":0.5,"height":0.05}]},[self.outlined()]) as doc:
+            self.assertEqual(doc.get_toc(), [])
 
     def test_edit_and_visual_signature(self):
         mark={"page":1,"kind":"text","x":0.1,"y":0.3,"width":0.8,"height":0.2,"text":"Türkçe açıklama","size":16}

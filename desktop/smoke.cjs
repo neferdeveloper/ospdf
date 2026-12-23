@@ -80,7 +80,7 @@ const assert = require("node:assert/strict");
     ).toBeVisible({ timeout: 45000 });
     const mergedId = await page.evaluate(async () => {
       const d = await (await fetch("/api/files")).json();
-      return d.files.find((f) => f.name === "birlestirildi.pdf").id;
+      return d.files.find((f) => f.name === "birinci-birlestirildi.pdf").id;
     });
     const mergeInfo = await page.evaluate(
       async (id) =>

@@ -25,6 +25,9 @@ const date = (value: string) =>
     day: "numeric",
     month: "short",
   });
+const isActive = (job: DesktopJob) =>
+  job.status === "queued" || job.status === "processing";
+const pollError = "İşlem durumu alınamadı";
 export async function saveFile(file: StoredFile) {
   if (window.ospdf) return window.ospdf.saveFile(file.id);
   const link = document.createElement("a");
@@ -53,7 +56,11 @@ export function DesktopApp() {
   const [initialFiles, setInitialFiles] = useState<StoredFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [toast, setToast] = useState("");
+  const [toast, setToast] = useState<{ text: string; failed: boolean } | null>(
+    null,
+  );
+  // Jobs are followed here so leaving a tool page does not lose them.
+  const [pending, setPending] = useState<string[]>([]);
   const [theme, setTheme] = useState(() =>
     localStorage.getItem("ospdf-theme-version") === "studio-v2"
       ? localStorage.getItem("ospdf-theme") || "dark"
@@ -76,13 +83,65 @@ export function DesktopApp() {
   const search = useRef<HTMLInputElement>(null);
   const tool = findTool(hash.replace("/tools/", ""));
   const isTool = hash.startsWith("/tools/") && tool;
-  const notify = useCallback((message: string) => setToast(message), []);
+  const notify = useCallback(
+    (text: string, failed = false) => setToast({ text, failed }),
+    [],
+  );
+  const follow = useCallback((ids: string[]) => {
+    setPending((current) => {
+      const added = ids.filter((id) => !current.includes(id));
+      return added.length ? [...current, ...added] : current;
+    });
+  }, []);
+  const watchJob = useCallback(
+    (job: DesktopJob) => {
+      setJobs((current) => [job, ...current.filter((j) => j.id !== job.id)]);
+      follow([job.id]);
+    },
+    [follow],
+  );
   const refresh = useCallback(async () => {
     const [fileData, jobData] = await Promise.all([api.files(), api.jobs()]);
     setFiles(fileData.files);
     setJobs(jobData.jobs);
+    follow(jobData.jobs.filter(isActive).map((j) => j.id));
     setError("");
-  }, []);
+  }, [follow]);
+  useEffect(() => {
+    if (!pending.length) return;
+    let alive = true;
+    let waiting = false;
+    const timer = setInterval(async () => {
+      if (waiting) return;
+      waiting = true;
+      try {
+        const { jobs: next } = await api.jobs();
+        if (!alive) return;
+        setJobs(next);
+        setError((current) => (current.startsWith(pollError) ? "" : current));
+        const finished = pending.filter(
+          (id) => !next.some((j) => j.id === id && isActive(j)),
+        );
+        if (!finished.length) return;
+        setPending((current) => current.filter((id) => !finished.includes(id)));
+        for (const job of next.filter((j) => finished.includes(j.id))) {
+          const name = findTool(job.tool)?.name || job.tool;
+          if (job.status === "done")
+            notify(`${name}: işlem tamamlandı. Sonuçları kaydedebilirsin.`);
+          else notify(`${name}: ${job.error || "işlem tamamlanamadı."}`, true);
+        }
+        void refresh().catch((e) => notify(e.message, true));
+      } catch (e) {
+        if (alive) setError(`${pollError}: ${(e as Error).message}`);
+      } finally {
+        waiting = false;
+      }
+    }, 900);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [pending, notify, refresh]);
   useEffect(() => {
     void refresh()
       .catch((e) => setError(e.message))
@@ -109,7 +168,7 @@ export function DesktopApp() {
   }, []);
   useEffect(() => {
     if (!toast) return;
-    const timer = setTimeout(() => setToast(""), 4500);
+    const timer = setTimeout(() => setToast(null), toast.failed ? 8000 : 4500);
     return () => clearTimeout(timer);
   }, [toast]);
   const openFiles = useCallback(async () => {
@@ -122,7 +181,7 @@ export function DesktopApp() {
       const ext = added[0]!.name.split(".").pop()?.toLowerCase();
       location.hash = `/tools/${["jpg", "jpeg", "png"].includes(ext || "") ? "jpg-to-pdf" : ["doc", "docx"].includes(ext || "") ? "word-to-pdf" : ["xls", "xlsx"].includes(ext || "") ? "excel-to-pdf" : ["ppt", "pptx"].includes(ext || "") ? "ppt-to-pdf" : added.length > 1 ? "merge" : "organize"}`;
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, true);
     }
   }, [refresh, notify]);
   const dropHomeFiles = async (incoming: File[]) => {
@@ -146,7 +205,7 @@ export function DesktopApp() {
                 : "organize";
       location.hash = `/tools/${target}`;
     } catch (caught) {
-      notify((caught as Error).message);
+      notify((caught as Error).message, true);
     }
   };
   useEffect(() => window.ospdf?.onOpen(() => void openFiles()), [openFiles]);
@@ -165,7 +224,7 @@ export function DesktopApp() {
     try {
       setMaintenance(await api.maintenance());
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, true);
     }
   }, [notify]);
   useEffect(() => {
@@ -188,7 +247,7 @@ export function DesktopApp() {
         await refresh();
         notify(`${formatBytes(result.freedBytes)} yer boşaltıldı.`);
       } catch (e) {
-        notify((e as Error).message);
+        notify((e as Error).message, true);
       } finally {
         setBusy("");
       }
@@ -202,7 +261,7 @@ export function DesktopApp() {
       await refresh();
       notify("İşlem geçmişi temizlendi.");
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, true);
     } finally {
       setBusy("");
     }
@@ -223,13 +282,13 @@ export function DesktopApp() {
         );
       if (result.errors.length) messages.push(result.errors.join(" · "));
       if (!messages.length) messages.push("Tüm bileşenler güncel.");
-      notify(messages.join(" · "));
+      notify(messages.join(" · "), result.errors.length > 0);
       void api
         .capabilities()
         .then(setCaps)
         .catch(() => {});
     } catch (e) {
-      notify((e as Error).message);
+      notify((e as Error).message, true);
     } finally {
       setBusy("");
     }
@@ -279,7 +338,7 @@ export function DesktopApp() {
   const openLibraryFile = (file: StoredFile) => {
     const route = routeForFile(file);
     if (route) navigateTool(route, file);
-    else void saveFile(file).catch((e) => notify(e.message));
+    else void saveFile(file).catch((e) => notify(e.message, true));
   };
 
   function fileTable(items: StoredFile[], compact = false) {
@@ -320,7 +379,7 @@ export function DesktopApp() {
                 onClick={() =>
                   void saveFile(file)
                     .then((saved) => saved && notify("Dosya kaydedildi."))
-                    .catch((e) => notify(e.message))
+                    .catch((e) => notify(e.message, true))
                 }
               >
                 <Icons.download size={17} />
@@ -334,7 +393,7 @@ export function DesktopApp() {
                       void api
                         .move(file.id, e.target.value)
                         .then(refresh)
-                        .catch((e) => notify(e.message))
+                        .catch((e) => notify(e.message, true))
                     }
                   >
                     {Object.entries(folders).map(([key, label]) => (
@@ -347,13 +406,19 @@ export function DesktopApp() {
                     className="icon-button danger"
                     title="Kütüphaneden kaldır"
                     aria-label={`${file.name} kaldır`}
-                    onClick={() =>
+                    onClick={() => {
+                      if (
+                        !window.confirm(
+                          `“${file.name}” kütüphaneden silinsin mi? Diskine kaydettiğin kopyalar korunur.`,
+                        )
+                      )
+                        return;
                       void api
                         .remove(file.id)
                         .then(refresh)
                         .then(() => notify("Dosya kütüphaneden kaldırıldı."))
-                        .catch((e) => notify(e.message))
-                    }
+                        .catch((e) => notify(e.message, true));
+                    }}
                   >
                     <Icons.close size={16} />
                   </button>
@@ -563,6 +628,8 @@ export function DesktopApp() {
               initialFiles={initialFiles}
               library={files}
               onRefresh={refresh}
+              jobs={jobs}
+              onStarted={watchJob}
               notify={notify}
               office={caps?.office}
             />
@@ -619,7 +686,7 @@ export function DesktopApp() {
                   </button>
                   <button
                     className="secondary"
-                    onClick={() => void refresh().catch((e) => notify(e.message))}
+                    onClick={() => void refresh().catch((e) => notify(e.message, true))}
                   >
                     Yenile
                   </button>
@@ -651,7 +718,7 @@ export function DesktopApp() {
                                 className="text-button"
                                 onClick={() =>
                                   void saveFile(f).catch((e) =>
-                                    notify(e.message),
+                                    notify(e.message, true),
                                   )
                                 }
                               >
@@ -718,7 +785,7 @@ export function DesktopApp() {
                       onClick={() =>
                         void window.ospdf
                           ?.openDataFolder()
-                          .catch((e) => notify(e.message))
+                          .catch((e) => notify(e.message, true))
                       }
                     >
                       Klasörü aç
@@ -970,13 +1037,16 @@ export function DesktopApp() {
         </main>
       </div>
       {toast && (
-        <div className="toast" role="status">
-          <Icons.check size={18} />
-          {toast}
+        <div
+          className={`toast ${toast.failed ? "error" : ""}`}
+          role={toast.failed ? "alert" : "status"}
+        >
+          {toast.failed ? <Icons.alert size={18} /> : <Icons.check size={18} />}
+          {toast.text}
           <button
             className="icon-button"
             aria-label="Bildirimi kapat"
-            onClick={() => setToast("")}
+            onClick={() => setToast(null)}
           >
             <Icons.close size={15} />
           </button>

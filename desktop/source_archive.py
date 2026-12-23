@@ -1,10 +1,12 @@
 """Build a source archive without user files, local settings, or binary build caches."""
 from pathlib import Path
 import hashlib
+import json
 import zipfile
 
 root=Path(__file__).resolve().parent.parent
-dest=root/'release/OSPDF-Source-1.1.0.zip'
+version=json.loads((root/'package.json').read_text(encoding='utf-8'))['version']
+dest=root/f'release/OSPDF-Source-{version}.zip'
 excluded={'node_modules','dist','build','storage','runtime','__pycache__','test-artifacts','tessdata','release'}
 extensions={'.log','.db','.db-journal','.pyc','.tsbuildinfo'}
 top=['package.json','pnpm-lock.yaml','pnpm-workspace.yaml','tsconfig.base.json','README.md','WINDOWS.md','LICENSE','THIRD_PARTY_NOTICES.md','.gitignore','.env.example']

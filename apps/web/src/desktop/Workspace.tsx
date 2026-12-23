@@ -30,6 +30,8 @@ export function Workspace({
   initialFiles,
   library,
   onRefresh,
+  jobs,
+  onStarted,
   notify,
   office,
 }: {
@@ -37,7 +39,9 @@ export function Workspace({
   initialFiles: StoredFile[];
   library: StoredFile[];
   onRefresh: () => Promise<void>;
-  notify: (message: string) => void;
+  jobs: DesktopJob[];
+  onStarted: (job: DesktopJob) => void;
+  notify: (message: string, failed?: boolean) => void;
   office?: boolean;
 }) {
   const [files, setFiles] = useState<StoredFile[]>(initialFiles);
@@ -166,28 +170,11 @@ export function Workspace({
     };
   }, [firstId, pdf, info, page]);
   useEffect(() => {
-    if (!job || !["queued", "processing"].includes(job.status)) return;
-    let alive = true;
-    const timer = setInterval(() => {
-      void api
-        .desktopJob(job.id)
-        .then((next) => {
-          if (!alive) return;
-          setJob(next);
-          if (next.status === "done") {
-            void onRefresh().catch((e) => notify(e.message));
-            notify("İşlem tamamlandı. Sonuçları kaydedebilirsin.");
-          }
-        })
-        .catch((e) => {
-          if (alive) setError(`İşlem durumu alınamadı: ${e.message}`);
-        });
-    }, 900);
-    return () => {
-      alive = false;
-      clearInterval(timer);
-    };
-  }, [job?.id, job?.status, onRefresh, notify]);
+    // The app polls; here we only move this page's running job forward.
+    if (job?.status !== "queued" && job?.status !== "processing") return;
+    const next = jobs.find((j) => j.id === job.id);
+    if (next && next.status !== job.status) setJob(next);
+  }, [jobs, job]);
 
   function accepts(file: StoredFile | File) {
     const name = file.name.toLowerCase();
@@ -274,14 +261,16 @@ export function Workspace({
         files.map((f) => f.id),
         { ...options, marks, fields: fieldValues },
       );
-      setJob({
+      const started: DesktopJob = {
         id: created.id,
         status: created.status,
         tool: tool.id,
         error: null,
         createdAt: new Date().toISOString(),
         outputs: [],
-      });
+      };
+      setJob(started);
+      onStarted(started);
       void api.track(tool.id).catch(() => {});
     } catch (e) {
       setError((e as Error).message);
@@ -765,7 +754,7 @@ export function Workspace({
                     onClick={() =>
                       void saveFile(f)
                         .then((saved) => saved && notify("Dosya kaydedildi."))
-                        .catch((e) => notify(e.message))
+                        .catch((e) => notify(e.message, true))
                     }
                   >
                     <Icons.download size={16} />

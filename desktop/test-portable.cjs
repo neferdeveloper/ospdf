@@ -80,7 +80,7 @@ const assert = require("node:assert/strict");
     ).toBeVisible({ timeout: 45000 });
     const pages = await page.evaluate(async () => {
       const library = await (await fetch("/api/files")).json();
-      const result = library.files.find((f) => f.name === "birlestirildi.pdf");
+      const result = library.files.find((f) => f.name === "birinci-birlestirildi.pdf");
       return (
         await (
           await fetch(`/api/files/${result.id}/info`, {

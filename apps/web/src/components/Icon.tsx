@@ -39,6 +39,7 @@ export const Icons = {
   star: (p: IconProps) => <svg {...base(p)}><path d="m12 3 2.8 5.6 6.2.9-4.5 4.4 1.1 6.1-5.6-2.9L6.4 20l1.1-6.1L3 9.5l6.2-.9z"/></svg>,
   settings: (p: IconProps) => <svg {...base(p)}><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3" fill="var(--bg-elevated)"/><circle cx="15" cy="17" r="3" fill="var(--bg-elevated)"/></svg>,
   download: (p: IconProps) => <svg {...base(p)}><path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/></svg>,
+  alert: (p: IconProps) => <svg {...base(p)}><circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/></svg>,
   plus: (p: IconProps) => <svg {...base(p)}><path d="M12 5v14M5 12h14"/></svg>,
   home: (p: IconProps) => (
     <svg {...base(p)}>

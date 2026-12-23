@@ -24,8 +24,10 @@ const CACHE_FOLDERS = [
 const PYPI_URL = "https://pypi.org/pypi/pymupdf/json";
 const TESSDATA_API =
   "https://api.github.com/repos/tesseract-ocr/tessdata_fast/commits?per_page=1&path=";
+const TESSDATA_CONTENTS =
+  "https://api.github.com/repos/tesseract-ocr/tessdata_fast/contents/";
 const TESSDATA_RAW =
-  "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/main/";
+  "https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/";
 const OCR_LANGUAGES = ["tur", "eng"];
 
 const folderSize = async (target) => {
@@ -174,13 +176,6 @@ async function createService({
   } catch {
     engineOverride = null;
   }
-  let activeTessdata = tessdata;
-  try {
-    await fs.access(path.join(userTessdata, "tur.traineddata"));
-    activeTessdata = userTessdata;
-  } catch {
-    activeTessdata = tessdata;
-  }
   let updateState = {};
   try {
     updateState = JSON.parse(await fs.readFile(updatesPath, "utf8"));
@@ -190,6 +185,36 @@ async function createService({
   const saveUpdateState = async () => {
     await fs.writeFile(updatesPath, JSON.stringify(updateState));
   };
+  const languageFile = (folder, language) =>
+    path.join(folder, `${language}.traineddata`);
+  const exists = (target) =>
+    fs.stat(target).then(
+      () => true,
+      () => false,
+    );
+  // Tesseract reads one folder, so the user folder needs every language:
+  // fill the ones that were never downloaded with the bundled copies.
+  const completeUserTessdata = async () => {
+    for (const language of OCR_LANGUAGES) {
+      const target = languageFile(userTessdata, language);
+      if (await exists(target)) continue;
+      await fs.copyFile(languageFile(tessdata, language), target + ".tmp");
+      await fs.rename(target + ".tmp", target);
+      if (updateState.ocr) delete updateState.ocr[language];
+    }
+  };
+  let activeTessdata = tessdata;
+  const downloaded = await Promise.all(
+    OCR_LANGUAGES.map((l) => exists(languageFile(userTessdata, l))),
+  );
+  if (downloaded.some(Boolean)) {
+    try {
+      await completeUserTessdata();
+      activeTessdata = userTessdata;
+    } catch {
+      activeTessdata = tessdata;
+    }
+  }
   const indexPath = path.join(dataDir, "library.json");
   let store;
   try {
@@ -291,16 +316,21 @@ async function createService({
       child.on("close", (code) => {
         clearTimeout(timer);
         running.delete(child);
+        let response = null;
         try {
-          const response = JSON.parse(stdout);
-          if (response.error) throw new Error(response.error);
-          resolve({ ...response, tempDir: out });
-        } catch (error) {
-          void fs.rm(out, { recursive: true, force: true });
-          reject(
-            new Error(error.message || stderr || `PDF motoru durdu (${code}).`),
-          );
+          response = JSON.parse(stdout);
+        } catch {
+          console.error(`PDF motoru durdu (${code}):`, stderr);
         }
+        if (response && !response.error)
+          return resolve({ ...response, tempDir: out });
+        void fs.rm(out, { recursive: true, force: true });
+        reject(
+          new Error(
+            response?.error ||
+              "PDF motoru beklenmedik şekilde durdu. Dosyayı kontrol edip tekrar deneyin.",
+          ),
+        );
       });
       child.stdin.on("error", () => {});
       child.stdin.end(JSON.stringify({ tool, paths, options, outputDir: out }));
@@ -338,6 +368,20 @@ async function createService({
     }
     return imported;
   };
+  // Name results after their source so they stay recognisable in the library.
+  const outputName = (tool, produced, input) => {
+    let name = produced;
+    if (input) {
+      const stem = Array.from(path.parse(input).name).slice(0, 100).join("");
+      name = ["word-to-pdf", "excel-to-pdf", "ppt-to-pdf"].includes(tool)
+        ? stem + path.extname(produced)
+        : `${stem}-${produced}`;
+    }
+    const { name: base, ext } = path.parse(name);
+    for (let n = 2; store.files.some((f) => f.name === name); n += 1)
+      name = `${base} (${n})${ext}`;
+    return name;
+  };
   let queue = Promise.resolve();
   const executeJob = async (job, options) => {
     let output;
@@ -356,7 +400,8 @@ async function createService({
       job.outputIds = [];
       for (const source of output.outputs) {
         const bytes = await fs.readFile(source);
-        const saved = await importBytes(path.basename(source), bytes, {
+        const name = outputName(job.tool, path.basename(source), files[0]?.name);
+        const saved = await importBytes(name, bytes, {
           sourceId: files[0]?.id,
           version: (files[0]?.version || 0) + 1,
           jobId: job.id,
@@ -577,37 +622,60 @@ async function createService({
     const commits = await response.json();
     return Array.isArray(commits) && commits[0]?.sha ? commits[0].sha : null;
   };
+  // GitHub publishes each file's git blob hash; compare it with what arrived.
+  const downloadLanguage = async (language, commit) => {
+    const name = `${language}.traineddata`;
+    const listing = await fetch(`${TESSDATA_CONTENTS}${name}?ref=${commit}`, {
+      headers: {
+        "User-Agent": "OSPDF/1.0",
+        Accept: "application/vnd.github+json",
+      },
+    });
+    if (!listing.ok)
+      throw new Error(`OCR sunucusu yanıt vermedi (${listing.status}).`);
+    const expected = (await listing.json()).sha;
+    const response = await fetch(`${TESSDATA_RAW}${commit}/${name}`, {
+      headers: { "User-Agent": "OSPDF/1.0" },
+    });
+    if (!response.ok)
+      throw new Error(`İndirme başarısız oldu (${response.status}).`);
+    const buffer = Buffer.from(await response.arrayBuffer());
+    const digest = createHash("sha1")
+      .update(`blob ${buffer.length}\0`)
+      .update(buffer)
+      .digest("hex");
+    if (!expected || digest !== expected)
+      throw new Error("İndirilen dil dosyası doğrulanamadı.");
+    return buffer;
+  };
   const installOcrUpdate = async () => {
     const installed = [];
+    const failed = [];
     await fs.mkdir(userTessdata, { recursive: true });
     for (const language of OCR_LANGUAGES) {
+      const target = languageFile(userTessdata, language);
+      const partial = `${target}.tmp`;
       try {
         const remote = await remoteOcrVersion(language);
-        const target = path.join(userTessdata, `${language}.traineddata`);
-        if (
-          remote &&
-          updateState.ocr?.[language] === remote &&
-          (await fs.stat(target).catch(() => null))
-        )
+        if (!remote) throw new Error("Sürüm bilgisi alınamadı.");
+        if (updateState.ocr?.[language] === remote && (await exists(target)))
           continue;
-        const response = await fetch(`${TESSDATA_RAW}${language}.traineddata`, {
-          headers: { "User-Agent": "OSPDF/1.0" },
-        });
-        if (!response.ok) continue;
-        const buffer = Buffer.from(await response.arrayBuffer());
-        if (buffer.length < 100000) continue;
-        await fs.writeFile(target, buffer);
+        await fs.writeFile(partial, await downloadLanguage(language, remote));
+        await fs.rename(partial, target);
         updateState.ocr = { ...(updateState.ocr || {}), [language]: remote };
         installed.push(language);
-      } catch {
-        /* dil dosyası atlanır */
+      } catch (error) {
+        failed.push(`${language}: ${error.message}`);
+      } finally {
+        await fs.rm(partial, { force: true }).catch(() => {});
       }
     }
     if (installed.length) {
+      await completeUserTessdata();
       activeTessdata = userTessdata;
       await saveUpdateState();
     }
-    return installed;
+    return { installed, failed };
   };
   const updateStatus = async () => {
     let current = "";
@@ -718,7 +786,9 @@ async function createService({
             result.errors.push(`PDF motoru: ${error.message}`);
           }
           try {
-            result.installedOcr = await installOcrUpdate();
+            const { installed, failed } = await installOcrUpdate();
+            result.installedOcr = installed;
+            if (failed.length) result.errors.push(`OCR: ${failed.join(", ")}`);
           } catch (error) {
             result.errors.push(`OCR: ${error.message}`);
           }
