@@ -32,8 +32,6 @@ Varsayılan veri klasörü `%APPDATA%/OSPDF` içindedir. Kesin konum Ayarlar →
 
 Dosyalar siz kaldırana kadar saklanır. Her işlem yeni bir çıktı oluşturur; eklenen orijinal dosyalar değiştirilmez. Kütüphaneden kaldırma, dosyayı ilk seçtiğiniz kaynak klasörden silmez. Uygulamayı kapatıp veri klasörünün tamamını kopyalayarak yedek alabilirsiniz. Kaldırıcı kullanıcı belgelerini silmez.
 
-Eski web sürümünün verileri `apps/api/storage` ve `apps/api/prisma/dev.db` altında korunmuştur; bu kişisel veriler Windows paketlerine dahil edilmez.
-
 ## Açık sınırlar
 
 - Word/Excel/PowerPoint **girişlerini PDF’e çevirme**, bilgisayarda kurulu LibreOffice kullanır. Bu bilgisayarda kurulu olduğu doğrulandı. Diğer araçlar LibreOffice’den bağımsızdır.
@@ -58,7 +56,7 @@ pnpm desktop:prepare
 pnpm dev
 ```
 
-pnpm Electron'un kurulum betiğini atladıysa `node node_modules/electron/install.js` çalıştırın. Eski API paketini kontrol etmek için `pnpm db:generate` gerekir; masaüstü uygulaması Prisma veya eski API’yi kullanmaz.
+pnpm Electron'un kurulum betiğini atladıysa `node node_modules/electron/install.js` çalıştırın.
 
 ```powershell
 pnpm typecheck

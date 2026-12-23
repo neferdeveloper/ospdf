@@ -11,7 +11,6 @@
   },
   "scripts": {
     "dev": "pnpm build:web && electron .",
-    "dev:legacy": "pnpm -r --parallel dev",
     "build:web": "pnpm --filter @pdfly/web build",
     "desktop:prepare": "python desktop/prepare.py",
     "desktop:engine": "python -m PyInstaller --noconfirm --clean --onedir --name ospdf-engine --distpath desktop/runtime --workpath desktop/build --specpath desktop desktop/engine.py",
@@ -21,10 +20,8 @@
     "test:desktop": "node desktop/smoke.cjs",
     "build": "pnpm desktop:build",
     "typecheck": "pnpm -r typecheck",
-    "db:generate": "pnpm --filter @pdfly/api db:generate",
-    "db:push": "pnpm --filter @pdfly/api db:push",
     "test:service": "node --test desktop/test-service.cjs",
-    "test": "pnpm test:engine && pnpm test:service && pnpm --filter @pdfly/api test"
+    "test": "pnpm test:engine && pnpm test:service"
   },
   "devDependencies": {
     "@playwright/test": "^1.64.1",
