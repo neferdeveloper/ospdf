@@ -10,9 +10,9 @@ Windows için Electron arayüzü ve Python (PyMuPDF) motoruyla çalışır; norm
 
 GitHub **Releases** bölümündeki dosyalar:
 
-- `OSPDF-Setup-1.1.1.exe` — Windows kurulum sihirbazı (kullanıcı kurulumu, yönetici izni istemez)
-- `OSPDF-Portable-1.1.1.exe` — kurulum gerektirmeyen taşınabilir sürüm
-- `OSPDF-Source-1.1.1.zip` — AGPL uyumu için tam kaynak arşivi
+- `OSPDF-Setup-1.1.2.exe` — Windows kurulum sihirbazı (kullanıcı kurulumu, yönetici izni istemez)
+- `OSPDF-Portable-1.1.2.exe` — kurulum gerektirmeyen taşınabilir sürüm
+- `OSPDF-Source-1.1.2.zip` — AGPL uyumu için tam kaynak arşivi
 - `pymupdf-1.28.2.tar.gz`, `mupdf-1.28.2-source.tar.gz` — PDF motoru kaynakları (AGPL uyumu)
 
 ## Ekranlar
@@ -90,7 +90,7 @@ dağıtılır; bunun nedeni paketlenen PyMuPDF/MuPDF motorunun AGPL olmasıdır.
 
 AGPL gereği yeniden dağıtımda:
 
-1. Uygulamanın tam karşılık gelen kaynağı (bu depo ve `OSPDF-Source-1.1.1.zip`) erişilebilir olmalıdır.
+1. Uygulamanın tam karşılık gelen kaynağı (bu depo ve `OSPDF-Source-1.1.2.zip`) erişilebilir olmalıdır.
 2. Lisans ve üçüncü taraf bildirimleri korunmalıdır.
 3. Değiştirilmiş sürümler de aynı lisansla kaynak olarak paylaşılmalıdır.
 
