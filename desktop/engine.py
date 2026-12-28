@@ -96,6 +96,19 @@ def open_pdf(path, options):
     return doc
 
 
+def safe_pixmap(page, *, dpi=None, zoom=None, **kwargs):
+    """Bound output allocations before invoking the native rasterizer."""
+    scale = dpi / 72 if dpi is not None else zoom
+    width, height = page.rect.width * scale, page.rect.height * scale
+    if (not math.isfinite(width) or not math.isfinite(height) or
+            width <= 0 or height <= 0 or width > 32768 or height > 32768 or
+            (math.ceil(width) + 2) * (math.ceil(height) + 2) > 64 * 1024 * 1024):
+        raise ValueError("Sayfanın görüntü boyutu güvenli sınırı aşıyor.")
+    if dpi is not None:
+        return page.get_pixmap(dpi=dpi, **kwargs)
+    return page.get_pixmap(matrix=fitz.Matrix(zoom, zoom), **kwargs)
+
+
 def font_path():
     candidates = [Path(os.environ.get("WINDIR", "C:/Windows")) / "Fonts/segoeui.ttf",
                   Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")]
@@ -223,7 +236,7 @@ def run(request):
             page = int(number(opts.get("page"), 1, 1, count)) - 1
             zoom = number(opts.get("zoom"), 0.8, 0.1, 2)
             dest = target / "preview.png"
-            doc[page].get_pixmap(matrix=fitz.Matrix(zoom, zoom), alpha=False).save(str(dest))
+            safe_pixmap(doc[page], zoom=zoom, alpha=False).save(str(dest))
             return {"outputs": [str(dest)]}
         if tool == "merge":
             if len(paths) < 2:
@@ -368,7 +381,7 @@ def run(request):
         elif tool == "ocr":
             with fitz.open() as out:
                 for page in doc:
-                    pix = page.get_pixmap(dpi=180, alpha=False)
+                    pix = safe_pixmap(page, dpi=180, alpha=False)
                     content = pix.pdfocr_tobytes(language=opts.get("language", "tur+eng"), tessdata=os.environ.get("TESSDATA_PREFIX"))
                     with fitz.open("pdf", content) as recognized:
                         out.insert_pdf(recognized)
@@ -378,7 +391,7 @@ def run(request):
             if tool == "pdf-to-jpg":
                 for i in indices(opts.get("pages"), count, unique=True):
                     dest = target / f"sayfa-{i + 1:03}.jpg"
-                    doc[i].get_pixmap(dpi=140, alpha=False).save(str(dest), jpg_quality=90)
+                    safe_pixmap(doc[i], dpi=140, alpha=False).save(str(dest), jpg_quality=90)
                     result.append(str(dest))
             else:
                 seen = set()
@@ -441,7 +454,7 @@ def run(request):
             out.slide_height = Inches(7.5)
             for page in doc:
                 slide = out.slides.add_slide(out.slide_layouts[6])
-                data = io.BytesIO(page.get_pixmap(dpi=140, alpha=False).tobytes("png"))
+                data = io.BytesIO(safe_pixmap(page, dpi=140, alpha=False).tobytes("png"))
                 r = page.rect
                 factor = min(out.slide_width / r.width, out.slide_height / r.height)
                 w, h = int(r.width * factor), int(r.height * factor)
@@ -468,7 +481,7 @@ def run(request):
         elif tool == "flatten":
             with fitz.open() as out:
                 for page in doc:
-                    pix = page.get_pixmap(dpi=160, alpha=False, annots=True)
+                    pix = safe_pixmap(page, dpi=160, alpha=False, annots=True)
                     new = out.new_page(width=page.rect.width, height=page.rect.height)
                     new.insert_image(new.rect, pixmap=pix)
                 set_bookmarks(out, bookmarks(doc, range(count)))

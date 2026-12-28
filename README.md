@@ -66,6 +66,22 @@ pnpm desktop:build      # release/ altında Setup, Portable ve kaynak arşivi ü
   harici ağ kaynakları kapalıdır.
 - Varsayılan veri klasörü `%APPDATA%/OSPDF` içindedir.
 
+## Güvenlik notu
+
+Yalnızca yerel masaüstü uygulaması desteklenir. Eski `v1.1.1` Git etiketinde bulunan
+`apps/api` geliştirme servisini çalıştırmayın ve ağa açmayın: bu eski servis
+oturum doğrulamak yerine ortak bir yerel kullanıcı ile çalışıyordu. Güncel ana dalda
+bu servis kaldırılmıştır; Electron uygulamasının rastgele portlu, oturum anahtarı
+gerektiren loopback servisi farklıdır. Önceki sürümün ikili dosyaları ana dal
+güncellemesiyle kendiliğinden güncellenmez.
+
+Motor güncellemesi için geçerli SHA-256 özeti zorunludur ve paket açılmadan önce
+doğrulanır. Dosya içe aktarımında uzantı ve temel içerik biçimi karşılaştırılır;
+görsel ölçüleri, PDF sayfasının raster boyutu ve standart Office ZIP arşivinin
+bildirilen boyutu da sınırlandırılır.
+Bu kontroller dosyanın zararsız olduğunu kanıtlamaz; PDF, görsel ve Office işleyicilerini
+güncel tutun. Çok büyük veya standart dışı belgeler (ör. ZIP64 paketleri) reddedilebilir.
+
 ## Lisans
 
 Bu proje **GNU Affero General Public License v3.0 veya sonrası (AGPL-3.0-or-later)** altında

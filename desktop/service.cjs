@@ -5,6 +5,7 @@ const { createReadStream } = require("node:fs");
 const path = require("node:path");
 const { spawn, execFile } = require("node:child_process");
 const { promisify } = require("node:util");
+const { MAX_IMPORT_BYTES, validateInput } = require("./input-validation.cjs");
 
 const execFileAsync = promisify(execFile);
 
@@ -360,11 +361,13 @@ async function createService({
     for (const source of paths) {
       if (!INPUT_EXT.has(path.extname(source).toLowerCase()))
         throw new Error("PDF, Office, JPG veya PNG dosyası seçin.");
-      if ((await fs.stat(source)).size > 500 * 1024 * 1024)
+      const info = await fs.stat(source);
+      if (!info.isFile()) throw new Error("Normal bir dosya seçin.");
+      if (info.size > MAX_IMPORT_BYTES)
         throw new Error("Dosya 500 MB sınırını aşıyor.");
-      imported.push(
-        await importBytes(path.basename(source), await fs.readFile(source)),
-      );
+      const bytes = await fs.readFile(source);
+      validateInput(path.basename(source), bytes);
+      imported.push(await importBytes(path.basename(source), bytes));
     }
     return imported;
   };
@@ -501,20 +504,41 @@ async function createService({
       wheels.find((item) => /win_amd64\.whl$/i.test(item.filename));
     if (!wheel)
       throw new Error("Windows için uygun PDF motoru paketi bulunamadı.");
-    return {
-      version: data.info.version,
-      url: wheel.url,
-      sha256: wheel.digests?.sha256 || "",
-    };
+    const sha256 = wheel.digests?.sha256;
+    if (typeof sha256 !== "string" || !/^[a-f0-9]{64}$/i.test(sha256))
+      throw new Error("PDF motoru için geçerli SHA-256 bilgisi bulunamadı.");
+    const version = data.info?.version;
+    // The version becomes a directory name. Reject any path or non-release text.
+    if (typeof version !== "string" ||
+        !/^\d+(?:\.\d+){1,3}(?:(?:a|b|rc|\.post|\.dev)\d+)?$/i.test(version))
+      throw new Error("PDF motoru sürüm bilgisi geçersiz.");
+    const url = new URL(wheel.url);
+    if (url.origin !== "https://files.pythonhosted.org" ||
+        url.username || url.password)
+      throw new Error("PDF motoru indirme adresi doğrulanamadı.");
+    return { version, url: url.href, sha256: sha256.toLowerCase() };
   };
   const downloadFile = async (url, target) => {
+    const limit = 256 * 1024 * 1024;
     const response = await fetch(url, {
-      redirect: "follow",
+      redirect: "error",
+      signal: AbortSignal.timeout(120_000),
       headers: { "User-Agent": "OSPDF/1.0" },
     });
     if (!response.ok)
       throw new Error(`İndirme başarısız oldu (${response.status}).`);
-    const buffer = Buffer.from(await response.arrayBuffer());
+    if (!response.body || Number(response.headers.get("content-length")) > limit) {
+      await response.body?.cancel();
+      throw new Error("Motor paketi boyut sınırını aşıyor.");
+    }
+    let size = 0;
+    const chunks = [];
+    for await (const chunk of response.body) {
+      size += chunk.length;
+      if (size > limit) throw new Error("Motor paketi boyut sınırını aşıyor.");
+      chunks.push(Buffer.from(chunk));
+    }
+    const buffer = Buffer.concat(chunks);
     await fs.writeFile(target, buffer);
     return buffer;
   };
@@ -557,11 +581,9 @@ async function createService({
     try {
       const wheelPath = path.join(staging, "engine.whl");
       const bytes = await downloadFile(latest.url, wheelPath);
-      if (latest.sha256) {
-        const digest = createHash("sha256").update(bytes).digest("hex");
-        if (digest !== latest.sha256)
-          throw new Error("İndirilen motor paketi doğrulanamadı.");
-      }
+      const digest = createHash("sha256").update(bytes).digest("hex");
+      if (digest !== latest.sha256)
+        throw new Error("İndirilen motor paketi doğrulanamadı.");
       await extractZip(wheelPath, expanded);
       const packageDir = path.join(expanded, "pymupdf");
       const packageStat = await fs.stat(packageDir).catch(() => null);
@@ -814,11 +836,9 @@ async function createService({
         );
         if (!INPUT_EXT.has(path.extname(name).toLowerCase()))
           return json(res, { error: "PDF, Office, JPG veya PNG seçin." }, 415);
-        return json(
-          res,
-          await importBytes(name, await readBody(req, 500 * 1024 * 1024)),
-          201,
-        );
+        const bytes = await readBody(req, MAX_IMPORT_BYTES);
+        validateInput(name, bytes);
+        return json(res, await importBytes(name, bytes), 201);
       }
       const fileMatch = route.match(
         /^\/api\/files\/([\w-]+)(?:\/(info|preview))?$/,

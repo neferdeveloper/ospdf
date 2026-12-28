@@ -15,13 +15,63 @@ process.stdin.on("end", () => {
   const { tool, outputDir, options } = JSON.parse(input);
   if (tool === "repair") { process.stderr.write("Traceback: boom"); process.exit(3); }
   if (tool === "capabilities")
-    return process.stdout.write(JSON.stringify({ tessdata: process.env.TESSDATA_PREFIX }));
+    return process.stdout.write(JSON.stringify({ tessdata: process.env.TESSDATA_PREFIX, engine: "1.0.0" }));
+  if (tool === "selftest")
+    return process.stdout.write(JSON.stringify({
+      ok: fs.existsSync(path.join(process.env.OSPDF_ENGINE_OVERRIDE, "pymupdf", "__init__.py"))
+    }));
   fs.mkdirSync(outputDir, { recursive: true });
   const out = path.join(outputDir, tool === "word-to-pdf" ? "belge.pdf" : "donduruldu.pdf");
   fs.writeFileSync(out, "x");
   process.stdout.write(JSON.stringify({ outputs: [out] }));
 });
 `;
+
+// A deterministic ZIP with empty, stored entries. A stub engine is used to test
+// the bounded import screening, not full Office/image decoding.
+function zipBytes(names) {
+  const files = [], directory = [];
+  let offset = 0;
+  for (const item of names) {
+    const name = Buffer.from(item);
+    const local = Buffer.alloc(30), central = Buffer.alloc(46);
+    local.writeUInt32LE(0x04034b50);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(name.length, 26);
+    central.writeUInt32LE(0x02014b50);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    files.push(local, name);
+    directory.push(central, name);
+    offset += local.length + name.length;
+  }
+  const dir = Buffer.concat(directory);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50);
+  end.writeUInt16LE(names.length, 8);
+  end.writeUInt16LE(names.length, 10);
+  end.writeUInt32LE(dir.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...files, dir, end]);
+}
+const pdfHeader = Buffer.from("%PDF-1.7\n");
+const pngHeader = (() => {
+  const bytes = Buffer.alloc(33);
+  Buffer.from("89504e470d0a1a0a", "hex").copy(bytes);
+  bytes.writeUInt32BE(13, 8);
+  bytes.write("IHDR", 12);
+  bytes.writeUInt32BE(1, 16);
+  bytes.writeUInt32BE(1, 20);
+  return bytes;
+})();
+const jpegHeader = Buffer.from("ffd8ffc0000b080001000101011100ffd9", "hex");
+const oleHeader = (() => {
+  const bytes = Buffer.alloc(512);
+  Buffer.from("d0cf11e0a1b11ae1", "hex").copy(bytes);
+  return bytes;
+})();
 
 async function start(prepare) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), "ospdf-service-"));
@@ -57,16 +107,18 @@ async function start(prepare) {
       await new Promise((r) => setTimeout(r, 25));
     }
   };
-  const add = async (name) => {
+  const add = async (name, bytes = name.endsWith(".docx")
+    ? zipBytes(["[Content_Types].xml", "word/document.xml"])
+    : pdfHeader) => {
     const source = path.join(root, name);
-    await fs.writeFile(source, "x");
+    await fs.writeFile(source, bytes);
     return (await service.importPaths([source]))[0];
   };
   const close = async () => {
     await service.close();
     await fs.rm(root, { recursive: true, force: true });
   };
-  return { root, dataDir, bundled, call, run, add, close };
+  return { root, dataDir, bundled, call, run, add, close, url: service.url };
 }
 
 const read = (folder, language) =>
@@ -139,4 +191,108 @@ test("OCR update installs only verified files and reports the rest", async (t) =
     "eng.traineddata",
     "tur.traineddata",
   ]);
+});
+
+test("both import paths reject mismatched formats and oversized image headers", async (t) => {
+  const app = await start();
+  t.after(app.close);
+  const send = (name, bytes) =>
+    fetch(app.url + "/api/import", {
+      method: "POST",
+      headers: { "x-file-name": encodeURIComponent(name) },
+      body: bytes,
+    });
+  const validInputs = [
+    ["ok.PDF", pdfHeader],
+    ["a.png", pngHeader],
+    ["a.jpg", jpegHeader],
+    ["a.jpeg", jpegHeader],
+    ["a.doc", oleHeader],
+    ["a.xls", oleHeader],
+    ["a.ppt", oleHeader],
+    ["a.docx", zipBytes(["[Content_Types].xml", "word/document.xml"])],
+    ["a.xlsx", zipBytes(["[Content_Types].xml", "xl/workbook.xml"])],
+    ["a.pptx", zipBytes(["[Content_Types].xml", "ppt/presentation.xml"])],
+  ];
+  for (const [name, bytes] of validInputs) {
+    assert.equal((await send(name, bytes)).status, 201, name);
+    assert.equal((await app.add(name, bytes)).name, name);
+  }
+  const huge = Buffer.from(pngHeader);
+  huge.writeUInt32BE(1000000, 16);
+  const invalidInputs = [
+    ["fake.pdf", Buffer.from("not a document")],
+    ["fake.png", jpegHeader],
+    ["fake.doc", pdfHeader],
+    ["fake.docx", zipBytes(["[Content_Types].xml", "xl/workbook.xml"])],
+    ["fake.pptx", zipBytes(["[Content_Types].xml", "ppt/presentation.xml", "../x"])],
+    ["huge.png", huge],
+  ];
+  for (const [name, bytes] of invalidInputs) {
+    assert.equal((await send(name, bytes)).status, 415, name);
+    await assert.rejects(app.add(name, bytes), /içerik biçimi/);
+  }
+  const library = await app.call("/api/files");
+  assert.equal(library.files.length, 2 * validInputs.length);
+});
+
+function mockEngineUpdate(t, wheel, bytes, version = "1.2.3") {
+  const local = globalThis.fetch;
+  let downloads = 0;
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (String(url).startsWith("http://127.0.0.1")) return local(url, init);
+    if (String(url).startsWith("https://pypi.org/"))
+      return new Response(JSON.stringify({
+        info: { version },
+        urls: [{
+          filename: "pymupdf-1.2.3-cp39-abi3-win_amd64.whl",
+          url: "https://files.pythonhosted.org/packages/pymupdf.whl",
+          ...wheel,
+        }],
+      }));
+    if (String(url) === "https://files.pythonhosted.org/packages/pymupdf.whl") {
+      assert.equal(init.redirect, "error");
+      downloads++;
+      return new Response(bytes);
+    }
+    return new Response("offline", { status: 503 });
+  });
+  return () => downloads;
+}
+
+const dummyWheel = zipBytes(["pymupdf/__init__.py"]);
+for (const [label, wheel, version, expectedDownloads] of [
+  ["absent hash", {}, "1.2.3", 0],
+  ["invalid hash", { digests: { sha256: "abc" } }, "1.2.3", 0],
+  ["wrong hash", { digests: { sha256: "0".repeat(64) } }, "1.2.3", 1],
+  ["invalid version", { digests: { sha256: "0".repeat(64) } }, "invalid", 0],
+  ["non-official URL", {
+    digests: { sha256: "0".repeat(64) }, url: "https://example.invalid/wheel.whl",
+  }, "1.2.3", 0],
+]) {
+  test("engine rejects " + label + " before installation", async (t) => {
+    const app = await start();
+    t.after(app.close);
+    const downloads = mockEngineUpdate(t, wheel, dummyWheel, version);
+    const result = await app.call("/api/updates", { install: true });
+    assert.equal(result.installedEngine, null);
+    assert.ok(result.errors.some((e) => e.startsWith("PDF motoru:")));
+    assert.equal(downloads(), expectedDownloads);
+    await assert.rejects(fs.stat(path.join(app.dataDir, "engine-override", "current.json")));
+    const entries = await fs.readdir(path.join(app.dataDir, "engine-override")).catch(() => []);
+    assert.deepEqual(entries, []);
+  });
+}
+
+test("engine accepts verified archive and probes it before activation", async (t) => {
+  const app = await start();
+  t.after(app.close);
+  const downloads = mockEngineUpdate(t, {
+    digests: { sha256: createHash("sha256").update(dummyWheel).digest("hex") },
+  }, dummyWheel);
+  const result = await app.call("/api/updates", { install: true });
+  assert.equal(result.installedEngine, "1.2.3");
+  assert.equal(downloads(), 1);
+  const pointer = JSON.parse(await fs.readFile(path.join(app.dataDir, "engine-override", "current.json"), "utf8"));
+  assert.ok((await fs.stat(path.join(pointer.dir, "pymupdf", "__init__.py"))).isFile());
 });

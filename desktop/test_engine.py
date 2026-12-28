@@ -34,6 +34,15 @@ class EngineTests(unittest.TestCase):
     def pdf(self, tool, options=None, paths=None):
         return fitz.open(self.work(tool, options, paths)["outputs"][0])
 
+    def test_raster_limit_rejects_oversized_page_before_allocation(self):
+        huge = self.root / "huge.pdf"
+        with fitz.open() as doc:
+            doc.new_page(width=14000, height=14000)
+            doc.save(huge)
+        for tool in ("preview", "pdf-to-jpg", "flatten"):
+            with self.subTest(tool=tool), self.assertRaisesRegex(ValueError, "güvenli sınır"):
+                self.work(tool, paths=[huge])
+
     def test_merge_and_all_split_results(self):
         with self.pdf("merge", paths=[self.source, self.source]) as doc:
             self.assertEqual(len(doc), 6)
